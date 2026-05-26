@@ -1,0 +1,38 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
+
+    # Core
+    app_env: str = "development"
+    secret_key: str = "change-me"
+    api_key_salt: str = "change-me"
+
+    # DB
+    database_url: str = "postgresql+asyncpg://user:pass@localhost:5432/voiceagent"
+    redis_url: str = "redis://localhost:6379/0"
+
+    # LLM
+    anthropic_api_key: str = ""
+    openai_api_key: str = ""
+    llm_model: str = "claude-sonnet-4-20250514"
+
+    # STT / TTS
+    deepgram_api_key: str = ""
+    elevenlabs_api_key: str = ""
+
+    # Vector DB
+    pinecone_api_key: str = ""
+    pinecone_index_name: str = "voice-agent-kb"
+    pinecone_environment: str = "us-east-1-aws"
+
+    # Observability
+    sentry_dsn: str = ""
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
