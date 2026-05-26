@@ -17,7 +17,7 @@ def generate_api_key() -> str:
 
 def hash_api_key(api_key: str) -> str:
     settings = get_settings()
-    return hmac.new(
+    return hmac.HMAC(
         settings.api_key_salt.encode(),
         api_key.encode(),
         hashlib.sha256,
@@ -44,7 +44,7 @@ def decode_jwt_token(token: str) -> dict[str, str | int]:
 
 
 def sign_webhook_payload(payload: bytes, secret: str) -> str:
-    return hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+    return hmac.HMAC(secret.encode(), payload, hashlib.sha256).hexdigest()
 
 
 def verify_webhook_signature(payload: bytes, secret: str, signature: str) -> bool:

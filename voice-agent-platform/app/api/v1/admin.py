@@ -21,9 +21,7 @@ async def list_flags(
     flags: FlagResolver = Depends(get_tenant_flags),
     db: AsyncSession = Depends(get_db),
 ) -> list[FlagResponse]:
-    result = await db.execute(
-        select(TenantFlag).where(TenantFlag.tenant_id == tenant.id)
-    )
+    result = await db.execute(select(TenantFlag).where(TenantFlag.tenant_id == tenant.id))
     overrides = {f.flag_key: f.flag_value for f in result.scalars().all()}
 
     response = []

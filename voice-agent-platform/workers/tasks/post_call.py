@@ -1,9 +1,16 @@
+import asyncio
 import json
 
 import anthropic
+from sqlalchemy import select
 
+from app.config import get_settings
 from app.core.flags import FlagResolver
 from app.core.summariser import build_postcall_prompt
+from app.db import async_session_factory
+from app.models.call import Call
+from app.models.webhook import WebhookRegistration
+from app.services.webhook import deliver_webhook
 from app.utils.logging import get_logger
 from workers.celery_app import celery_app
 
@@ -18,12 +25,13 @@ def process_post_call(
     tenant_flags: dict,
 ) -> dict | None:
     try:
+        settings = get_settings()
         flags = FlagResolver(tenant_id="", overrides=tenant_flags)
         prompt = build_postcall_prompt(transcript, flags)
 
-        client = anthropic.Anthropic()
+        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         msg = client.messages.create(
-            model="claude-sonnet-4-20250514",
+            model=settings.llm_model,
             max_tokens=2048,
             messages=[{"role": "user", "content": prompt}],
         )
@@ -48,7 +56,32 @@ def store_post_call_result(
     call_id: str,
     result: dict,
 ) -> None:
-    log.info("store_post_call", call_id=call_id)
+    async def _store() -> None:
+        async with async_session_factory() as session:
+            stmt = select(Call).where(Call.id == call_id)
+            row = await session.execute(stmt)
+            call = row.scalar_one_or_none()
+            if not call:
+                log.error("store_post_call_not_found", call_id=call_id)
+                return
+            call.summary = result.get("summary")
+            call.key_points = result.get("key_points")
+            call.entities = result.get("entities")
+            call.sentiment = result.get("sentiment")
+            call.escalation_flagged = (
+                result.get("escalation", {}).get("requested", False)
+                if isinstance(result.get("escalation"), dict)
+                else bool(result.get("escalation"))
+            )
+            session.add(call)
+            await session.commit()
+            log.info("store_post_call_saved", call_id=call_id)
+
+    try:
+        asyncio.run(_store())
+    except Exception as exc:
+        log.error("store_post_call_error", call_id=call_id, error=str(exc))
+        raise self.retry(exc=exc, countdown=60)
 
 
 @celery_app.task(
@@ -64,4 +97,39 @@ def push_webhook(
     call_id: str,
     result: dict,
 ) -> None:
-    log.info("push_webhook", call_id=call_id)
+    async def _push() -> None:
+        async with async_session_factory() as session:
+            stmt = select(Call).where(Call.id == call_id)
+            row = await session.execute(stmt)
+            call = row.scalar_one_or_none()
+            if not call:
+                log.error("push_webhook_call_not_found", call_id=call_id)
+                return
+
+            wh_stmt = select(WebhookRegistration).where(
+                WebhookRegistration.tenant_id == call.tenant_id,
+                WebhookRegistration.is_active.is_(True),
+            )
+            wh_rows = await session.execute(wh_stmt)
+            webhooks = wh_rows.scalars().all()
+
+            payload = {
+                "event": "call.completed",
+                "call_id": str(call.id),
+                "tenant_id": str(call.tenant_id),
+                "data": result,
+            }
+            for wh in webhooks:
+                ok = await deliver_webhook(wh.url, payload, wh.secret)
+                log.info(
+                    "push_webhook_result",
+                    call_id=call_id,
+                    webhook_id=str(wh.id),
+                    success=ok,
+                )
+
+    try:
+        asyncio.run(_push())
+    except Exception as exc:
+        log.error("push_webhook_error", call_id=call_id, error=str(exc))
+        raise

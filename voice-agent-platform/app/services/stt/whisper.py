@@ -1,7 +1,7 @@
 import io
 import time
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from app.config import get_settings
 from app.services.stt.base import STTProvider
@@ -13,7 +13,7 @@ log = get_logger(__name__)
 class WhisperSTT(STTProvider):
     def __init__(self) -> None:
         settings = get_settings()
-        self.client = OpenAI(api_key=settings.openai_api_key)
+        self.client = AsyncOpenAI(api_key=settings.openai_api_key)
 
     async def transcribe(self, audio: bytes, language: str | None = None) -> str:
         start = time.monotonic()
@@ -25,7 +25,7 @@ class WhisperSTT(STTProvider):
         if language:
             kwargs["language"] = language
 
-        response = self.client.audio.transcriptions.create(**kwargs)
+        response = await self.client.audio.transcriptions.create(**kwargs)
         transcript = response.text
 
         elapsed_ms = (time.monotonic() - start) * 1000

@@ -15,19 +15,23 @@ class TestRAGEngine:
     @pytest.mark.asyncio
     async def test_retrieve_with_results(self) -> None:
         mock_db = AsyncMock()
-        mock_db.query = AsyncMock(return_value={
-            "matches": [
-                {"id": "1", "score": 0.9, "metadata": {"chunk": "Relevant info 1"}},
-                {"id": "2", "score": 0.8, "metadata": {"chunk": "Relevant info 2"}},
-                {"id": "3", "score": 0.5, "metadata": {"chunk": "Low score"}},
-            ]
-        })
+        mock_db.query = AsyncMock(
+            return_value={
+                "matches": [
+                    {"id": "1", "score": 0.9, "metadata": {"chunk": "Relevant info 1"}},
+                    {"id": "2", "score": 0.8, "metadata": {"chunk": "Relevant info 2"}},
+                    {"id": "3", "score": 0.5, "metadata": {"chunk": "Low score"}},
+                ]
+            }
+        )
 
         mock_embed_resp = MagicMock()
         mock_embed_resp.data = [MagicMock(embedding=[0.1] * 1536)]
 
-        with patch("app.core.rag.OpenAI") as mock_openai:
-            mock_openai.return_value.embeddings.create.return_value = mock_embed_resp
+        with patch("app.core.rag.AsyncOpenAI") as mock_openai:
+            mock_client = AsyncMock()
+            mock_client.embeddings.create.return_value = mock_embed_resp
+            mock_openai.return_value = mock_client
             engine = RAGEngine(vector_db=mock_db)
             result = await engine.retrieve("test query", "tenant1", top_k=5, score_threshold=0.72)
 
@@ -44,8 +48,10 @@ class TestRAGEngine:
         mock_embed_resp = MagicMock()
         mock_embed_resp.data = [MagicMock(embedding=[0.1] * 1536)]
 
-        with patch("app.core.rag.OpenAI") as mock_openai:
-            mock_openai.return_value.embeddings.create.return_value = mock_embed_resp
+        with patch("app.core.rag.AsyncOpenAI") as mock_openai:
+            mock_client = AsyncMock()
+            mock_client.embeddings.create.return_value = mock_embed_resp
+            mock_openai.return_value = mock_client
             engine = RAGEngine(vector_db=mock_db)
             result = await engine.retrieve("test query", "tenant1")
 
@@ -54,18 +60,22 @@ class TestRAGEngine:
     @pytest.mark.asyncio
     async def test_retrieve_all_below_threshold(self) -> None:
         mock_db = AsyncMock()
-        mock_db.query = AsyncMock(return_value={
-            "matches": [
-                {"id": "1", "score": 0.5, "metadata": {"chunk": "Low score 1"}},
-                {"id": "2", "score": 0.3, "metadata": {"chunk": "Low score 2"}},
-            ]
-        })
+        mock_db.query = AsyncMock(
+            return_value={
+                "matches": [
+                    {"id": "1", "score": 0.5, "metadata": {"chunk": "Low score 1"}},
+                    {"id": "2", "score": 0.3, "metadata": {"chunk": "Low score 2"}},
+                ]
+            }
+        )
 
         mock_embed_resp = MagicMock()
         mock_embed_resp.data = [MagicMock(embedding=[0.1] * 1536)]
 
-        with patch("app.core.rag.OpenAI") as mock_openai:
-            mock_openai.return_value.embeddings.create.return_value = mock_embed_resp
+        with patch("app.core.rag.AsyncOpenAI") as mock_openai:
+            mock_client = AsyncMock()
+            mock_client.embeddings.create.return_value = mock_embed_resp
+            mock_openai.return_value = mock_client
             engine = RAGEngine(vector_db=mock_db)
             result = await engine.retrieve("test", "tenant1")
 

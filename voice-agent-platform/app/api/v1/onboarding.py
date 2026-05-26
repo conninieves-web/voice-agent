@@ -79,3 +79,20 @@ async def get_status(
         webhook_url=tenant.webhook_url,
         created_at=tenant.created_at.isoformat() if tenant.created_at else None,
     )
+
+
+@router.post("/rotate-key")
+async def rotate_api_key(
+    tenant: Tenant = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    new_api_key = generate_api_key()
+    tenant.api_key_hash = hash_api_key(new_api_key)
+    db.add(tenant)
+    await db.flush()
+
+    return {
+        "tenant_id": str(tenant.id),
+        "api_key": new_api_key,
+        "message": "API key rotated. Store the new key securely — it won't be shown again.",
+    }

@@ -19,18 +19,15 @@ async def deliver_webhook(
 
     headers = {
         "Content-Type": "application/json",
-        "X-Signature": signature,
+        "X-Signature-SHA256": signature,
     }
 
-    async with httpx.AsyncClient() as client:
-        try:
-            response = await client.post(url, content=body, headers=headers, timeout=timeout)
-            log.info(
-                "webhook_delivered",
-                url=url,
-                status_code=response.status_code,
-            )
-            return 200 <= response.status_code < 300
-        except httpx.HTTPError as exc:
-            log.error("webhook_delivery_failed", url=url, error=str(exc))
-            return False
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(url, content=body, headers=headers)
+            resp.raise_for_status()
+        log.info("webhook_delivered", url=url, status=resp.status_code)
+        return True
+    except Exception as exc:
+        log.error("webhook_delivery_failed", url=url, error=str(exc))
+        return False
