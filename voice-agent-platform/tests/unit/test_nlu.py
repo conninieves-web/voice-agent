@@ -1,5 +1,5 @@
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -21,21 +21,18 @@ class TestNLUResult:
 class TestNLUProcessor:
     @pytest.mark.asyncio
     async def test_process_happy_path(self) -> None:
-        mock_response = MagicMock()
-        mock_response.content = [
-            MagicMock(
-                text=json.dumps({
-                    "intent": "order_status",
-                    "confidence": 0.92,
-                    "entities": {"order_id": "ORD-123"},
-                })
-            )
-        ]
+        llm_response = json.dumps(
+            {
+                "intent": "order_status",
+                "confidence": 0.92,
+                "entities": {"order_id": "ORD-123"},
+            }
+        )
 
-        mock_client = AsyncMock()
-        mock_client.messages.create = AsyncMock(return_value=mock_response)
+        mock_llm = AsyncMock()
+        mock_llm.generate = AsyncMock(return_value=llm_response)
 
-        with patch("app.core.nlu.anthropic.AsyncAnthropic", return_value=mock_client):
+        with patch("app.services.llm.base.get_llm_provider", return_value=mock_llm):
             processor = NLUProcessor()
             result = await processor.process("What's the status of order ORD-123?")
 
@@ -45,21 +42,18 @@ class TestNLUProcessor:
 
     @pytest.mark.asyncio
     async def test_process_low_confidence(self) -> None:
-        mock_response = MagicMock()
-        mock_response.content = [
-            MagicMock(
-                text=json.dumps({
-                    "intent": "unclear",
-                    "confidence": 0.3,
-                    "entities": {},
-                })
-            )
-        ]
+        llm_response = json.dumps(
+            {
+                "intent": "unclear",
+                "confidence": 0.3,
+                "entities": {},
+            }
+        )
 
-        mock_client = AsyncMock()
-        mock_client.messages.create = AsyncMock(return_value=mock_response)
+        mock_llm = AsyncMock()
+        mock_llm.generate = AsyncMock(return_value=llm_response)
 
-        with patch("app.core.nlu.anthropic.AsyncAnthropic", return_value=mock_client):
+        with patch("app.services.llm.base.get_llm_provider", return_value=mock_llm):
             processor = NLUProcessor()
             result = await processor.process("hmm maybe")
 
@@ -68,13 +62,10 @@ class TestNLUProcessor:
 
     @pytest.mark.asyncio
     async def test_process_invalid_json(self) -> None:
-        mock_response = MagicMock()
-        mock_response.content = [MagicMock(text="This is not JSON")]
+        mock_llm = AsyncMock()
+        mock_llm.generate = AsyncMock(return_value="This is not JSON")
 
-        mock_client = AsyncMock()
-        mock_client.messages.create = AsyncMock(return_value=mock_response)
-
-        with patch("app.core.nlu.anthropic.AsyncAnthropic", return_value=mock_client):
+        with patch("app.services.llm.base.get_llm_provider", return_value=mock_llm):
             processor = NLUProcessor()
             result = await processor.process("test")
 
@@ -83,21 +74,18 @@ class TestNLUProcessor:
 
     @pytest.mark.asyncio
     async def test_custom_entity_types(self) -> None:
-        mock_response = MagicMock()
-        mock_response.content = [
-            MagicMock(
-                text=json.dumps({
-                    "intent": "booking",
-                    "confidence": 0.88,
-                    "entities": {"room_type": "deluxe"},
-                })
-            )
-        ]
+        llm_response = json.dumps(
+            {
+                "intent": "booking",
+                "confidence": 0.88,
+                "entities": {"room_type": "deluxe"},
+            }
+        )
 
-        mock_client = AsyncMock()
-        mock_client.messages.create = AsyncMock(return_value=mock_response)
+        mock_llm = AsyncMock()
+        mock_llm.generate = AsyncMock(return_value=llm_response)
 
-        with patch("app.core.nlu.anthropic.AsyncAnthropic", return_value=mock_client):
+        with patch("app.services.llm.base.get_llm_provider", return_value=mock_llm):
             processor = NLUProcessor(custom_entity_types=["room_type", "check_in_date"])
             result = await processor.process("I want to book a deluxe room")
 

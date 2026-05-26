@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     # LLM
     anthropic_api_key: str = ""
     openai_api_key: str = ""
+    gemini_api_key: str = ""
     llm_model: str = "claude-sonnet-4-20250514"
+    llm_provider: str = "anthropic"
 
     # STT / TTS
     deepgram_api_key: str = ""
@@ -31,6 +33,20 @@ class Settings(BaseSettings):
 
     # Observability
     sentry_dsn: str = ""
+
+    # CORS
+    cors_origins: list[str] = ["*"]
+
+    # Rate limiting
+    rate_limit_per_minute: int = 60
+
+    # Upload limits
+    max_upload_size_mb: int = 20
+
+    # Telephony
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_phone_number: str = ""
 
 
 @lru_cache

@@ -8,6 +8,11 @@ class CallInitiateRequest(BaseModel):
     metadata: dict | None = None
 
 
+class CallStatusUpdateRequest(BaseModel):
+    status: str = Field(..., description="New status: in_progress, completed, failed, cancelled")
+    transcript: str | None = None
+
+
 class CallResponse(BaseModel):
     call_id: str
     status: str

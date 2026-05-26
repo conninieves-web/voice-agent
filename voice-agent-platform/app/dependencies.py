@@ -22,9 +22,7 @@ async def get_current_tenant(
     api_key = authorization[7:]
     key_hash = hash_api_key(api_key)
 
-    result = await db.execute(
-        select(Tenant).where(Tenant.api_key_hash == key_hash)
-    )
+    result = await db.execute(select(Tenant).where(Tenant.api_key_hash == key_hash))
     tenant = result.scalar_one_or_none()
 
     if not tenant:

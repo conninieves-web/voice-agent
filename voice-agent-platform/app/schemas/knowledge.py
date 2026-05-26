@@ -6,3 +6,10 @@ class KnowledgeUploadResponse(BaseModel):
     filename: str
     status: str
     message: str
+
+
+class KnowledgeListResponse(BaseModel):
+    documents: list[KnowledgeUploadResponse]
+    total: int
+    page: int
+    page_size: int

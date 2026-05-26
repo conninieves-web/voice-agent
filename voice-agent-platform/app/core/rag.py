@@ -1,4 +1,4 @@
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from app.config import get_settings
 from app.services.vector_db.base import VectorDBProvider
@@ -24,9 +24,9 @@ class RAGEngine:
             return []
 
         settings = get_settings()
-        client = OpenAI(api_key=settings.openai_api_key)
+        client = AsyncOpenAI(api_key=settings.openai_api_key)
 
-        resp = client.embeddings.create(model=EMBED_MODEL, input=[query])
+        resp = await client.embeddings.create(model=EMBED_MODEL, input=[query])
         query_vector = resp.data[0].embedding
 
         results = await self.db.query(

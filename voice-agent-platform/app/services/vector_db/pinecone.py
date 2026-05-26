@@ -16,10 +16,7 @@ class PineconeVectorDB(VectorDBProvider):
         self.index = self.pc.Index(settings.pinecone_index_name)
 
     async def upsert(self, namespace: str, records: list[dict[str, Any]]) -> None:
-        vectors = [
-            (r["id"], r["values"], r.get("metadata", {}))
-            for r in records
-        ]
+        vectors = [(r["id"], r["values"], r.get("metadata", {})) for r in records]
         self.index.upsert(vectors=vectors, namespace=namespace)
         log.info("pinecone_upsert", namespace=namespace, count=len(vectors))
 

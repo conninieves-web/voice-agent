@@ -1,8 +1,6 @@
 import json
 from dataclasses import dataclass, field
 
-import anthropic
-
 from app.config import get_settings
 from app.utils.logging import get_logger
 
@@ -35,7 +33,6 @@ class NLUProcessor:
 
     async def process(self, text: str) -> NLUResult:
         settings = get_settings()
-        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
 
         custom_types_str = ""
         if self.custom_entity_types:
@@ -43,13 +40,14 @@ class NLUProcessor:
 
         prompt = EXTRACTION_PROMPT.format(text=text, custom_types=custom_types_str)
 
-        msg = await client.messages.create(
-            model=settings.llm_model,
-            max_tokens=512,
-            messages=[{"role": "user", "content": prompt}],
-        )
+        from app.services.llm.base import get_llm_provider
 
-        raw_text = msg.content[0].text.strip()
+        llm = get_llm_provider(settings.llm_provider)
+        raw_text = await llm.generate(
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=512,
+        )
+        raw_text = raw_text.strip()
         log.info("nlu_raw_response", text=raw_text[:200])
 
         try:

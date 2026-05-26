@@ -17,5 +17,9 @@ def get_llm_provider(provider_name: str = "anthropic") -> LLMProvider:
         from app.services.llm.anthropic import AnthropicLLM
 
         return AnthropicLLM()
+    elif provider_name == "gemini":
+        from app.services.llm.gemini import GeminiLLM
+
+        return GeminiLLM()
     else:
         raise ValueError(f"Unknown LLM provider: {provider_name}")

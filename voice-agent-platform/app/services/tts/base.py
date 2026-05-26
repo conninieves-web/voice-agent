@@ -12,9 +12,9 @@ def get_tts_provider(provider_name: str) -> TTSProvider:
         from app.services.tts.elevenlabs import ElevenLabsTTS
 
         return ElevenLabsTTS()
-    elif provider_name == "google":
-        from app.services.tts.google import GoogleTTS
+    elif provider_name in ("google", "openai"):
+        from app.services.tts.google import OpenAITTS
 
-        return GoogleTTS()
+        return OpenAITTS()
     else:
         raise ValueError(f"Unknown TTS provider: {provider_name}")

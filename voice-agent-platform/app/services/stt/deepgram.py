@@ -1,4 +1,6 @@
+import asyncio
 import time
+from functools import partial
 
 from deepgram import DeepgramClient, PrerecordedOptions
 
@@ -24,7 +26,11 @@ class DeepgramSTT(STTProvider):
         )
 
         source = {"buffer": audio, "mimetype": "audio/wav"}
-        response = self.client.listen.rest.v("1").transcribe_file(source, options)
+        loop = asyncio.get_running_loop()
+        response = await loop.run_in_executor(
+            None,
+            partial(self.client.listen.rest.v("1").transcribe_file, source, options),
+        )
 
         transcript = (
             response.results.channels[0].alternatives[0].transcript
