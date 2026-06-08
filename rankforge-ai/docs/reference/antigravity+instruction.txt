@@ -1,0 +1,20 @@
+start :
+Antigravity ko ye prompt do, dono files attach karke:
+
+"I want to build an SEO SaaS platform called RankForge AI.
+
+File 1 (SemanticsX_Full_Analysis_Report.md) = background analysis, samajhne ke liye ke system kaisa kaam karta hai.
+File 2 (RankForgeAI_Antigravity_Complete_Build_Guide.md) = the actual step-by-step build instructions with prompts.
+Read both files fully. Confirm you understand the architecture and all 17 phases. Then we will build PHASE BY PHASE — start with Phase 1 only and wait for me to test before moving to Phase 2."
+
+
+
+step one give instruction to antigravity below :
+
+Read this complete build guide for RankForge AI. We will build it phase by phase. Confirm you understand the architecture, tech stack, and all 17 phases. Start with Phase 1 only.
+
+
+step 1 give : semantics x full analysis report
+step 2 give rankforge ai antigravity complete
+
+step 3
